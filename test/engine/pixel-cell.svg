@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="460" viewBox="-2 -2 23.5 20" role="img" aria-labelledby="title desc">
+  <title id="title">Lantern VRAM pixel cell</title>
+  <desc id="desc">Four NAND gates with coincident row and column enables. Physical wire geometry from the generated Lantern netlist. The amber path is Q.</desc>
+  <rect x="-2" y="-2" width="23.5" height="20" fill="#0a0d13"/>
+  <path d="M0 0H16V16H0Z" fill="#10151e" stroke="#5b6880" stroke-width=".12" stroke-dasharray=".3 .3"/>
+  <g fill="none" stroke-width=".10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M0 2L3 2" stroke="#6886a9"/>
+    <path d="M0 2L0 16" stroke="#6886a9"/>
+    <path d="M1 4L3 4" stroke="#6886a9"/>
+    <path d="M1 10L3 10" stroke="#6886a9"/>
+    <path d="M1 4L1 10" stroke="#6886a9"/>
+    <path d="M1 10L1 16" stroke="#6886a9"/>
+    <path d="M1 0L1 4" stroke="#6886a9"/>
+    <path d="M3 3L2 3" stroke="#6886a9"/>
+    <path d="M2 3L2 9" stroke="#6886a9"/>
+    <path d="M2 9L2 14" stroke="#6886a9"/>
+    <path d="M2 9L3 9" stroke="#6886a9"/>
+    <path d="M0 14L2 14" stroke="#6886a9"/>
+    <path d="M2 14L16 14" stroke="#6886a9"/>
+    <path d="M7 3L8 3" stroke="#6886a9"/>
+    <path d="M8 3L8 2" stroke="#6886a9"/>
+    <path d="M8 2L9 2" stroke="#6886a9"/>
+    <path d="M8 3L8 6" stroke="#6886a9"/>
+    <path d="M8 6L3 6" stroke="#6886a9"/>
+    <path d="M3 6L3 8" stroke="#6886a9"/>
+    <path d="M7 9L8 9" stroke="#6886a9"/>
+    <path d="M8 9L8 8" stroke="#6886a9"/>
+    <path d="M8 8L9 8" stroke="#6886a9"/>
+    <path d="M13 3L14 3" stroke="#ffb347"/>
+    <path d="M14 3L14 12" stroke="#ffb347"/>
+    <path d="M14 12L8 12" stroke="#ffb347"/>
+    <path d="M8 12L8 10" stroke="#ffb347"/>
+    <path d="M8 10L9 10" stroke="#ffb347"/>
+    <path d="M13 9L15 9" stroke="#8d99ad"/>
+    <path d="M15 9L15 5" stroke="#8d99ad"/>
+    <path d="M15 5L9 5" stroke="#8d99ad"/>
+    <path d="M9 5L9 4" stroke="#8d99ad"/>
+    <circle cx="1" cy="4" r=".19" fill="#6886a9"/>
+    <circle cx="1" cy="10" r=".19" fill="#6886a9"/>
+    <circle cx="2" cy="9" r=".19" fill="#6886a9"/>
+    <circle cx="2" cy="14" r=".19" fill="#6886a9"/>
+    <circle cx="8" cy="3" r=".19" fill="#6886a9"/>
+  </g>
+  <g fill="#10151e" stroke="#8d99ad" stroke-width=".10"
+    style="font: 1.35px ui-monospace, monospace; text-anchor: middle">
+    <rect x="3" y="1" width="4" height="4" rx=".28"/><text fill="#d3dae6" stroke="none" x="5" y="3.55">S̅</text>
+    <rect x="9" y="1" width="4" height="4" rx=".28"/><text fill="#d3dae6" stroke="none" x="11" y="3.55">Q</text>
+    <rect x="3" y="7" width="4" height="4" rx=".28"/><text fill="#d3dae6" stroke="none" x="5" y="9.55">R̅</text>
+    <rect x="9" y="7" width="4" height="4" rx=".28"/><text fill="#d3dae6" stroke="none" x="11" y="9.55">Q̅</text>
+  </g>
+  <g fill="#d3dae6" style="font: .85px ui-monospace, monospace">
+    <text x="-.25" y="-.6">D</text>
+    <text x="1" y="-.6">column</text>
+    <text x="16.5" y="14.3">row</text>
+    <text x="16.5" y="3.3" fill="#ffb347">Q</text>
+    <text x="16.5" y="9.3">Q̅</text>
+  </g>
+</svg>

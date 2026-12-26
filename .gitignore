@@ -1,0 +1,6 @@
+build/
+verify-logs/
+shots/
+node_modules/
+tools/verify/results/
+.DS_Store

@@ -1,0 +1,5 @@
+// Light the first 32 pixels of the bottom row.
+fn main() {
+  let bottom = 0x20000 + (63 << 4);
+  write32(bottom, 0xffffffff);
+}

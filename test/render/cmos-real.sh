@@ -1,0 +1,5 @@
+#!/bin/sh
+# Real gates of the adder and elsewhere while the followed key is subtracted: test/render/cmos-real.sh <prefix>
+export PAK_PAGE=${PAK_PAGE:-build/cmos.html}
+export SETUP="runtime.transport.pause(); runtime.key(65); const at = runtime.program.labels.tour_index; const N = runtime.netlist, adder = []; for (let g = 0; g < N.nGates; g++) if (N.gX[g] >= 992 && N.gX[g] < 1568 && N.gY[g] >= 1368 && N.gY[g] < 1406) adder.push(g); const lit = () => adder.filter((g) => runtime.accent[N.gOut[g]]); const found = runtime.runUntil((r) => r.gm.pc === at && r.gm.state === 1 && lit().length > 6, 60000); const tag = document.createElement('style'); tag.textContent = 'body > *:not(canvas):not(:has(#scene)), .panel, [class*=panel] { display: none !important }'; document.head.append(tag); const out = lit().map((g) => [N.gX[g], N.gY[g], N.gType[g], runtime.getVal()[N.gOut[g]]]); return { found, state: runtime.gm.state, pc: runtime.gm.pc, amber: out.length, first: out.slice(0, 40) }"
+exec node test/render/scene-look.mjs "$@"

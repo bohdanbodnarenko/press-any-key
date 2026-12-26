@@ -1,0 +1,9 @@
+// Counts flashes pixel by pixel while the machine runs: node flash-pixels.mjs <tag> <speeds, e.g. 543210> <views, e.g. a17 r5>.
+// PAGE names the page, relative to this folder. Writes flash-<tag>-<first view>.json where it is run.
+import { openPage, browser, wait } from './flash-pixels-page.mjs'; import { flash, put } from './flash-pixels-count.mjs'; import { writeFileSync } from 'node:fs';
+const [,,tag,speeds,...which]=process.argv; const p=await openPage(); await wait(1200);
+await p.keyboard.press('a',{delay:60}); await wait(700); await p.getByRole('button',{name:/on my own/i}).click(); await wait(500);
+const names=['one gate','slow','4 instr/s','1/100','1/10','real']; const rows=[];
+const V={a17:['adder',1460.4,1379.5,17],a5:['adder',1460.4,1379.5,5],r17:['registers',560,1430,17],r5:['registers',560,1430,5],v17:['video',99.2,106.3,17],v5:['video',99.2,106.3,5]};
+for(const w of which){ const typing=w.endsWith('t'); const [n,x,y,s]=V[w.replace(/t$/,'')]; for(const sp of speeds){ await put(p,x,y,s); await p.evaluate(s=>{const t=window.pressAnyKeyApp.runtime.transport;t.setSpeed(+s);t.play();},sp); await wait(700); let stop=false; const ty=typing?(async()=>{while(!stop){await p.keyboard.press('hello wq'[Math.random()*8|0],{delay:50});await wait(70);}})():0; const r=await flash(p,3000); stop=true; await ty; const st=await p.st(); rows.push({view:w,scale:s,speed:names[sp],...r}); console.log(w.padEnd(5),names[sp].padEnd(9),`fps ${r.fps} | worst px ${r.maxFlashesPerSecond}/s @${r.loc} | px>3/s ${r.pxOver3} (${r.pctOver3}%) | 341x256 ${r.pct10deg}% | ever ${r.pxEver} | same moment ${r.largestSameMoment} | big/s ${r.bigMomentsPerSec} | rev2 abrupt/s ${r.review2AbruptPerSec} | sc ${st.s} spd ${st.speed} play ${st.playing}`); if(tag==='new'&&(sp==='5'||sp==='2')) await p.shot(`fl-${w}-sp${sp}`); }}
+writeFileSync(`flash-${tag}-${which[0]}.json`,JSON.stringify(rows,null,1)); if(p.errors.length)console.log(p.errors); await browser.close();

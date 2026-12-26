@@ -1,0 +1,9 @@
+// Light one more pixel to the right on each of eight rows.
+fn main() {
+  let row = 0;
+  while (row < 8) {
+    write8(0x20000 + row * 16, 128 >> row);
+    row = row + 1;
+  }
+  return row;
+}

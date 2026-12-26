@@ -1,0 +1,18 @@
+// Hold a key and its eight bits fill a column of eight screen bytes.
+fn main() {
+  while (1) {
+    let key = read8(0x30000);
+    if (key != 0) {
+      drawColumn(key);
+      while (read8(0x30000) != 0) {}
+    }
+  }
+}
+
+fn drawColumn(bits) {
+  let row = 0;
+  while (row < 8) {
+    write8(0x20000 + row * 16, bits);
+    row = row + 1;
+  }
+}
