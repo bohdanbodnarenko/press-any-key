@@ -45,6 +45,7 @@ export const ROWS = [
   { name: 'panel-mistakes', sets: ['quick'], limit: 60, cmd: node('test/panels/mistakes.test.mjs') },
   { name: 'panel-send', sets: ['quick'], limit: 180, cmd: node('test/panels/send.test.mjs') },
   { name: 'steps', sets: ['quick'], limit: 60, cmd: node('test/ui/steps.test.mjs') },
+  { name: 'lang', sets: ['quick'], limit: 60, cmd: node('test/ui/lang.test.mjs') },
   { name: 'panel-loops', sets: ['quick'], limit: 120, cmd: node('test/panels/loop.test.mjs') },
   { name: 'panel-keys', sets: ['quick'], limit: 180, cmd: node('test/panels/play.test.mjs') },
   { name: 'render-transistors', sets: ['quick'], limit: 120, cmd: node('test/render/cmos.mjs') },
@@ -124,6 +125,7 @@ export const ROWS = [
   // { name: 'page-board-places', sets: ['browser'], limit: 240, env: page, cmd: node('test/render/board-places.test.mjs') },
   { name: 'page-again', sets: ['browser'], limit: 240, env: page, cmd: node('test/panels/again.browser.mjs') },
   { name: 'page-steps', sets: ['browser'], limit: 600, env: page, cmd: node('test/ui/steps.browser.mjs') }, // first steps: the count, the list, the ring around a control, what is remembered; desk, tablet, phones both ways up
+  { name: 'page-lang', sets: ['browser'], limit: 300, env: page, cmd: node('test/ui/lang.browser.mjs') }, // the page's language: the device's by default, a pressed one kept only while it differs, a device that changes followed
   { name: 'page-screen', sets: ['browser'], limit: 240, env: page, cmd: node('test/render/screen.test.mjs') },
   { name: 'page-lit', sets: ['browser'], limit: 180, env: page, cmd: node('test/render/lit.test.mjs') },
   { name: 'page-names', sets: ['browser'], limit: 180, env: page, cmd: node('test/render/scene-lang.test.mjs') },

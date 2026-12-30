@@ -36,10 +36,10 @@
 // shortcuts are keys nobody types: arrows, Escape, Home, Page Up and Down, and Alt (Option) with Space,
 // an arrow, 0 or Enter.
 import { T } from './tokens.js';
-import { t, setLang, getLang } from '../strings.js';
+import { t, setLang, getLang, deviceLang } from '../strings.js';
 import { Camera, attachInput } from './camera.js';
-import { ICON, h, setText, setAttr, flag, button, valueOf, store } from './dom.js';
-import { sizeName, isLow, place, safeArea, openingInset, nameOf, HOME_PAD } from './intro.js';
+import { ICON, h, setText, setAttr, flag, button, valueOf, store, deviceTags } from './dom.js';
+import { sizeName, isLow, place, safeArea, openingInset, nameOf, HOME_PAD, chosenLang } from './intro.js';
 import { openingView } from '../render/board-places.js';
 import { legendBox, legendWords } from '../render/legend.js';
 import { readLink, writeLink } from './link.js';
@@ -1799,14 +1799,20 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     hudDirty = true;
     invalidate();
   }
-  function setLanguage(id) {
+  function useLanguage(id) {
     setLang(id);
-    store.set('lang', id);
     if (selected && inspector.select) inspector.select(selected.pick); // its words follow the language
     for (const fn of langListeners) fn(getLang());
     syncTexts();
     layout();
   }
+  /** The reader's own choice. Kept only while it differs from the device's language: pressing that one hands the choice back to the device (see chosenLang). */
+  function setLanguage(id) {
+    useLanguage(id);
+    if (getLang() === deviceLang(deviceTags())) store.drop('lang'); else store.set('lang', getLang());
+  }
+  // The device's language was changed while the page is open: the page follows, unless the reader chose the other one here.
+  addEventListener('languagechange', () => { const next = chosenLang(); if (next !== getLang()) useLanguage(next); });
   const shortName = (key) => { const name = t(key + '.short'); return name === key + '.short' ? t(key) : name; };
   const langListeners = new Set();
 

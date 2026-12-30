@@ -545,6 +545,22 @@ export function setLang(next) {
   return lang;
 }
 
+/** Whether the page speaks this language. */
+export const hasLang = (id) => Object.keys(STR).includes(id);
+
+/**
+ * The page's language for a device. `tags` are the reader's languages as the device names them, the dearest first
+ * (navigator.languages): the first one the page speaks wins, so ['pl-PL', 'uk-UA', 'en-US'] gives 'uk' and
+ * ['pl-PL', 'en-GB', 'uk-UA'] gives 'en'. English when the page speaks none of them.
+ */
+export function deviceLang(tags) {
+  for (const tag of tags || []) {
+    const id = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (hasLang(id)) return id;
+  }
+  return 'en';
+}
+
 /** Text for a key in the current language, with {name} placeholders filled from vars. */
 export function t(key, vars) {
   // A dash never starts a line.

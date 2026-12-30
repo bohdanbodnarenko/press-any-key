@@ -13,6 +13,32 @@
 <meta property="og:title" content="Press any key">
 <meta property="og:description" content="A small real computer, simulated down to its 42,783 logic gates. Zoom from the whole machine to a single transistor, take the tour, or write a program of your own.">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABwklEQVR42u2bPU7EMBCFXSNR0W0JEhLFSlsgIVGFioImHW2qvcHWNFQ0ewMabgAHWGkvwBHCDXKEwSOlWFmz2cQ/iTfzIr3WM/PFY1v2jDE9vovLq8Jqa7WzaqwoUzWtj+xrYUI/O0hlVWcc8Cmx75VP4Cur3zMO3BXHsuobfJn5NA9Jj7JP8DRzlV3TvlEAoBHTYWY5f3JNkFZ7UqbqEECtEEB9eMghpSpMe2rSCmBr2qOjVgA7E2vrW7/c0vfbA/19FkQ/z0nEY7MNthVrSzShg7w+3SQNugsG2w71PwjA1+Z+9MBdsQ+TAMgh+BgQjO+0P+YM5+h7tUwiHvuYXd908AIg5fz+45HurhfJV262wbakNWEUALwCS8GPvYVJEHx2h8EApGk4xp+XZoKUfskBuNPfx2gsuT/DJw0GA3Cp8+I0FQC27foDAAAAAAAAAAAAAAAAAAAAAAAAAAAAANMCkBwcqqHjZwUg1rU3AJwrgBhPZl33fNkD4Jvb0MeQrhtn7AJTAFB/La7+YUT905j6x1E8j6NAAiUysyuSUl8mp75QUn2prO5iafXl8miYQMsMmqbQNofGSbTOonlabfv8P4gqeI9PV9nOAAAAAElFTkSuQmCC">
+<!--
+Press any key: a small computer, simulated down to its logic gates, in one page.
+This page is the whole of it. It may be copied, changed and passed on under these terms:
+
+MIT License
+
+Copyright (c) 2026 Bohdan Bodnarenko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <style>
 :root{--ground:#0a0d13;--panel:rgba(16,21,30,.92);--panel-solid:#10151e;--border:#1f2836;--ink1:#161d28;--ink2:#2b3648;--ink3:#5b6880;--frame:#3b4860;--gate:#4e5d77;--text:#d3dae6;--text2:#8d99ad;--light:#d7e6ff;--light-far:#98a7c1;--glow:rgba(130,175,255,.35);--accent:#ffb347;--accent-dim:#7a5524;--accent-glow:rgba(255,179,71,.28);--select:#ffffff;--select-off:#76839b;--sans:ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;--mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;--line:1.4;--track:0.08em;--fs-12:12px;--fs-13:13px;--fs-15:15px;--fs-18:18px;--fs-24:24px;--fs-34:34px;--sp-4:4px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--sp-24:24px;--sp-32:32px;--sp-48:48px;--r-6:6px;--r-10:10px;--hair:1px;--wire:1.25px;--bold:2px;--fast:120ms;--base:240ms;--reduced:110ms;--breath:2800ms;--ease-ui:cubic-bezier(0.2,0.8,0.2,1);--ease-cam:cubic-bezier(0.65,0,0.35,1);--hit:44px;--play:48px;--icon:20px;--card:360px;--card-small:320px;--inspector:296px;--side:420px;--intro:760px;--cap:64px;--caplet:32px;--travel:4px;--menu:200px;--dialog:680px;--corner:160px;--clear:200px;--sheet:46%;--narrow:720px;--compact:1024px;--medium:1160px;--low:480px}
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1423,13 +1449,29 @@ function setLang(next) {
   return lang;
 }
 
+/** Whether the page speaks this language. */
+const hasLang = (id) => Object.keys(STR).includes(id);
+
+/**
+ * The page's language for a device. `tags` are the reader's languages as the device names them, the dearest first
+ * (navigator.languages): the first one the page speaks wins, so ['pl-PL', 'uk-UA', 'en-US'] gives 'uk' and
+ * ['pl-PL', 'en-GB', 'uk-UA'] gives 'en'. English when the page speaks none of them.
+ */
+function deviceLang(tags) {
+  for (const tag of tags || []) {
+    const id = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (hasLang(id)) return id;
+  }
+  return 'en';
+}
+
 /** Text for a key in the current language, with {name} placeholders filled from vars. */
 function t(key, vars) {
   // A dash never starts a line.
   const text = (STR[lang][key] ?? STR.en[key] ?? key).replaceAll(' — ', '\u00a0— ');
   return vars ? text.replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole)) : text;
 }
-return { STR, getLang, setLang, t };
+return { STR, getLang, setLang, hasLang, deviceLang, t };
 })([]);
 
 // ui/dom.js
@@ -1480,7 +1522,11 @@ const valueOf = (v) => (typeof v === 'function' ? v() : v);
 const store = {
   get(key) { try { return localStorage.getItem('press-any-key.' + key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem('press-any-key.' + key, value); } catch { /* not remembered */ } },
+  drop(key) { try { localStorage.removeItem('press-any-key.' + key); } catch { /* nothing was kept */ } },
 };
+
+/** The reader's languages as the device names them, the dearest first. Some browsers give the first one only. */
+const deviceTags = () => (navigator.languages && navigator.languages.length ? [...navigator.languages] : [navigator.language]);
 
 /** A finger that slides off a key of the machine lets it go, as on a real one. Half a finger beside it still holds. */
 function onSlideOff(b, up) {
@@ -1490,7 +1536,7 @@ function onSlideOff(b, up) {
     if (e.clientX < r.left - near || e.clientX > r.right + near || e.clientY < r.top - near || e.clientY > r.bottom + near) up();
   });
 }
-return { ICON, h, setText, setAttr, flag, button, valueOf, store, onSlideOff };
+return { ICON, h, setText, setAttr, flag, button, valueOf, store, deviceTags, onSlideOff };
 })([]);
 
 // ui/intro.js
@@ -1501,8 +1547,8 @@ const __m3 = (function (__mod) {
 // openPage({ press, release }) -> { main, dock, intro }
 //   press(id, code), release(id): the on-screen letters for readers without a keyboard
 const { T } = __mod[0];
-const { t, setLang } = __mod[1];
-const { h, setText, setAttr, flag, button, store, ICON, onSlideOff } = __mod[2];
+const { t, setLang, hasLang, deviceLang } = __mod[1];
+const { h, setText, setAttr, flag, button, store, deviceTags, ICON, onSlideOff } = __mod[2];
 
 const LETTERS = ['a', 'k', 'w', '7', '&', '?']; // six different shapes; any other key is as good
 const TAP = T.motion.fast; // how long a key stays down when a screen reader presses it
@@ -1653,8 +1699,19 @@ function createIntro({ press, release }) {
   return intro;
 }
 
+/**
+ * The language to speak: the device's (see deviceLang), unless the reader chose the other one here with a language button.
+ * That choice is kept only while it differs from the device's language. Once the two agree there is nothing to remember:
+ * the kept choice is dropped, and from then on the page follows the device again.
+ */
+function chosenLang() {
+  const device = deviceLang(deviceTags()), kept = store.get('lang');
+  if (kept !== null && (kept === device || !hasLang(kept))) store.drop('lang');
+  return hasLang(kept) ? kept : device;
+}
+
 function openPage({ press, release }) {
-  const lang = setLang(store.get('lang') || (/^uk\b/i.test(navigator.language) ? 'uk' : 'en'));
+  const lang = setLang(chosenLang());
   const root = document.documentElement;
   root.lang = lang;
   root.dataset.size = sizeName(innerWidth, innerHeight);
@@ -1672,7 +1729,7 @@ function openPage({ press, release }) {
   document.body.append(main);
   return { main, dock, intro, corner };
 }
-return { nameOf, isLow, sizeName, HOME_PAD, place, safeArea, openingInset, createIntro, openPage };
+return { nameOf, isLow, sizeName, HOME_PAD, place, safeArea, openingInset, createIntro, chosenLang, openPage };
 })([__m0, __m1, __m2]);
 
 // ui/camera.js
@@ -4075,10 +4132,10 @@ const __m20 = (function (__mod) {
 // shortcuts are keys nobody types: arrows, Escape, Home, Page Up and Down, and Alt (Option) with Space,
 // an arrow, 0 or Enter.
 const { T } = __mod[0];
-const { t, setLang, getLang } = __mod[1];
+const { t, setLang, getLang, deviceLang } = __mod[1];
 const { Camera, attachInput } = __mod[2];
-const { ICON, h, setText, setAttr, flag, button, valueOf, store } = __mod[3];
-const { sizeName, isLow, place, safeArea, openingInset, nameOf, HOME_PAD } = __mod[4];
+const { ICON, h, setText, setAttr, flag, button, valueOf, store, deviceTags } = __mod[3];
+const { sizeName, isLow, place, safeArea, openingInset, nameOf, HOME_PAD, chosenLang } = __mod[4];
 const { openingView } = __mod[5];
 const { legendBox, legendWords } = __mod[6];
 const { readLink, writeLink } = __mod[7];
@@ -5838,14 +5895,20 @@ function startApp({ page, scene, transport, tour, inspector, onKey, press, machi
     hudDirty = true;
     invalidate();
   }
-  function setLanguage(id) {
+  function useLanguage(id) {
     setLang(id);
-    store.set('lang', id);
     if (selected && inspector.select) inspector.select(selected.pick); // its words follow the language
     for (const fn of langListeners) fn(getLang());
     syncTexts();
     layout();
   }
+  /** The reader's own choice. Kept only while it differs from the device's language: pressing that one hands the choice back to the device (see chosenLang). */
+  function setLanguage(id) {
+    useLanguage(id);
+    if (getLang() === deviceLang(deviceTags())) store.drop('lang'); else store.set('lang', getLang());
+  }
+  // The device's language was changed while the page is open: the page follows, unless the reader chose the other one here.
+  addEventListener('languagechange', () => { const next = chosenLang(); if (next !== getLang()) useLanguage(next); });
   const shortName = (key) => { const name = t(key + '.short'); return name === key + '.short' ? t(key) : name; };
   const langListeners = new Set();
 

@@ -100,6 +100,9 @@ run small node test/panels/small.browser.mjs
 # 30 Dec, step 9 ("add some tutorial/intro/onboarding"): the first steps of a new reader, from the first key to the last
 # words, at a desk, on a tablet and on phones both ways up.
 run steps node test/ui/steps.browser.mjs
+# 30 Dec ("follow the device selected language by default"): the page opens in the first of the device's languages that
+# it speaks; a pressed language is kept only while it differs from the device's; a device that changes is followed.
+run lang node test/ui/lang.browser.mjs
 /usr/bin/grep "^flash gate:" verify-logs/gate-flash.log | cut -c1-600
 node test/shell.test.mjs > verify-logs/gate-shell.log 2>&1; code=$?
 if [ $code -ne 0 ]; then

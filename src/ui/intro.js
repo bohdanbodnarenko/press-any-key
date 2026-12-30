@@ -4,8 +4,8 @@
 // openPage({ press, release }) -> { main, dock, intro }
 //   press(id, code), release(id): the on-screen letters for readers without a keyboard
 import { T } from './tokens.js';
-import { t, setLang } from '../strings.js';
-import { h, setText, setAttr, flag, button, store, ICON, onSlideOff } from './dom.js';
+import { t, setLang, hasLang, deviceLang } from '../strings.js';
+import { h, setText, setAttr, flag, button, store, deviceTags, ICON, onSlideOff } from './dom.js';
 
 const LETTERS = ['a', 'k', 'w', '7', '&', '?']; // six different shapes; any other key is as good
 const TAP = T.motion.fast; // how long a key stays down when a screen reader presses it
@@ -156,8 +156,19 @@ export function createIntro({ press, release }) {
   return intro;
 }
 
+/**
+ * The language to speak: the device's (see deviceLang), unless the reader chose the other one here with a language button.
+ * That choice is kept only while it differs from the device's language. Once the two agree there is nothing to remember:
+ * the kept choice is dropped, and from then on the page follows the device again.
+ */
+export function chosenLang() {
+  const device = deviceLang(deviceTags()), kept = store.get('lang');
+  if (kept !== null && (kept === device || !hasLang(kept))) store.drop('lang');
+  return hasLang(kept) ? kept : device;
+}
+
 export function openPage({ press, release }) {
-  const lang = setLang(store.get('lang') || (/^uk\b/i.test(navigator.language) ? 'uk' : 'en'));
+  const lang = setLang(chosenLang());
   const root = document.documentElement;
   root.lang = lang;
   root.dataset.size = sizeName(innerWidth, innerHeight);

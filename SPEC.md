@@ -229,7 +229,7 @@ src/hdl.js -> netlist (section 3); src/gatemachine.js  class GateMachine (sectio
 src/runtime.js  createRuntime (contract in its header): accent = mask of the wires that carry the followed key;
                   screenText() = the words on the machine's screen; status() with elapsed and length of the clock phase
 src/explain.js  inspector.current: .sentence says what the picked part is, .now what it does at this moment
-src/strings.js  STR = { en: {...}, uk: {...} }; t(key, vars)
+src/strings.js  STR = { en: {...}, uk: {...} }; t(key, vars); deviceLang(tags): the page's language for a device's languages
 src/ui/tokens.js    T = { color, type, space, stroke, motion, lod } and cssVars()
 src/ui/camera.js    Camera { x, y, s } (world centre, px per unit); screenToWorld, worldToScreen,
                     zoomAt(px, py, factor), panBy(dx, dy), flyTo(bbox|{x,y,s}, {duration}), update(dt)
@@ -269,4 +269,11 @@ src/verify-hooks.js window.pressAnyKeyVerify (tools/verify/PAGE-HOOKS.md); goTo 
   ring instead. During the opening and a dive the button and its list are away; a step done beside the opening card counts all
   the same. What is done is kept in the browser's storage only, and two windows of the page do not undo each other's steps
   (`test/ui/steps.browser.mjs`, a row of the gate).
+- The page speaks the language of the reader's device: the first of the device's languages (`navigator.languages`, in the
+  reader's own order) that the page has, English when it has none of them. A language button is the reader's own choice. It
+  is kept in the browser's storage only while it differs from the device's language: the button of the device's own language
+  hands the choice back to the device, and so does a device that comes to agree with the choice. A device whose language is
+  changed is followed, while the page is open too. A link carries no language: it opens in the language of the one who opens
+  it (`test/ui/lang.browser.mjs`, a row of the gate).
+- The page carries its licence, the text of `LICENSE`, in a comment of its head: a copy of the one file is a whole copy.
 - Only `sh test/lead/gate.sh --promote-only` replaces `index.html`; `build.mjs` refuses to write it.

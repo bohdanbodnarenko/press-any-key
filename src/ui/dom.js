@@ -44,7 +44,11 @@ export const valueOf = (v) => (typeof v === 'function' ? v() : v);
 export const store = {
   get(key) { try { return localStorage.getItem('press-any-key.' + key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem('press-any-key.' + key, value); } catch { /* not remembered */ } },
+  drop(key) { try { localStorage.removeItem('press-any-key.' + key); } catch { /* nothing was kept */ } },
 };
+
+/** The reader's languages as the device names them, the dearest first. Some browsers give the first one only. */
+export const deviceTags = () => (navigator.languages && navigator.languages.length ? [...navigator.languages] : [navigator.language]);
 
 /** A finger that slides off a key of the machine lets it go, as on a real one. Half a finger beside it still holds. */
 export function onSlideOff(b, up) {

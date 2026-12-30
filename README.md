@@ -16,7 +16,11 @@ lights on the machine's own screen. Or leave the tour and zoom anywhere yourself
 
 ## Open it
 Follow the link above, on a computer or a phone. Or save `index.html` and double-click it: the page is that one file. It needs
-no network, no server and no installation, and it asks the network for nothing. It speaks English and Ukrainian.
+no network, no server and no installation, and it asks the network for nothing.
+
+It speaks English and Ukrainian and opens in the language of your device: the first of your device's languages that it
+speaks, English when it speaks none of them. "EN" and "UK" in the top right corner change that. The browser keeps your choice
+until you press your device's own language again; from then on the page follows the device.
 
 ## The first minute
 1. Press a letter. The machine's program reads it and draws it on the screen at the top. A card shows the key as a number of eight bits.
@@ -104,6 +108,7 @@ The build and every check without a browser need Node 24 and nothing else.
 | `design/lead-engine/` | an earlier draft of the machine, kept because the checks compare the gate model with it |
 | `build.mjs`, `verify.sh` | the build, and the one command that runs the checks |
 | `SPEC.md` | the specification |
+| `LICENSE` | the licence |
 
 ## Known limits
 Known on the page of 26 December 2026.
@@ -134,3 +139,6 @@ Known on the page of 26 December 2026.
 - **It is ready for a key about 0.3 to 0.4 seconds after opening** in headless Chrome on an Apple M5 Pro, and later on a slower
   or busy computer.
 - The machine has no traps, no interrupts and no way to read the screen back.
+
+## Licence
+[MIT](LICENSE). The page carries the same notice in its source, so a copy of `index.html` alone is a whole copy.
