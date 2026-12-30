@@ -699,6 +699,64 @@ html:not([data-size="narrow"]) .part .more, .part[data-full] .more { display: no
   .print li { break-inside: avoid; }
 }
 
+/* First steps: a button that counts them, their list, and a ring around the control one of them is done with. */
+.stepper .btn { color: var(--text); font-variant-numeric: tabular-nums; }
+/* Like the corner's other late button (.extra): not there during the opening, nor on a phone during the tour. */
+.corner .stepper { transition: opacity var(--base); }
+[data-quiet] .corner .stepper { opacity: 0; pointer-events: none; }
+[data-size="narrow"][data-tour] .corner .stepper { display: none; }
+.stepper .ring { position: relative; display: grid; }
+.stepper .ring svg { stroke: var(--ink3); }
+:is(.stepper, .wears) .ring .arc { stroke: var(--accent); transition: stroke-dasharray var(--base) var(--ease-ui); }
+.stepper .ring .tick { stroke: var(--accent); stroke-width: 1.5; opacity: 0; }
+.stepper[data-all] .ring .tick { opacity: 1; }
+.stepper .count { color: var(--text2); }
+:is(.stepper, .wears)[data-new] .ring::after { content: ""; position: absolute; inset: calc(-1 * var(--sp-4)); border-radius: 50%; box-shadow: 0 0 0 var(--hair) var(--accent); opacity: 0; animation: nudge 2.4s var(--ease-ui) 1s 3; }
+@keyframes nudge { 0% { opacity: .9; transform: scale(.6); } 70%, 100% { opacity: 0; transform: scale(1.4); } }
+.wears[data-new] .ring::after { animation-name: nudge-in; } /* a phone's top row is tight: the beat stays on its own button */
+@keyframes nudge-in { 0% { opacity: .9; transform: scale(.8); } 70%, 100% { opacity: 0; transform: scale(1.08); } }
+.stepper[data-tick] .ring { animation: ticked .5s var(--ease-ui); }
+@keyframes ticked { 40% { transform: scale(1.35); } }
+.wears[data-tick] .ring { animation: ticked-in .5s var(--ease-ui); } /* inwards: its button's box holds no more than the button */
+@keyframes ticked-in { 40% { transform: scale(.8); } }
+html:not([data-size="wide"]) .stepper .words, [data-low] .stepper .words { display: none; }
+/* A phone's top row has no room for one more button, and under that row stands the machine: there the menu's own button
+   wears the ring, and the menu holds the steps. */
+.wears { position: relative; }
+.wears .ring { display: none; position: absolute; inset: 0; margin: auto; width: calc(var(--icon) + var(--sp-12) + var(--bold)); height: calc(var(--icon) + var(--sp-12) + var(--bold)); pointer-events: none; }
+.wears .ring svg { width: 100%; height: 100%; stroke: var(--ink3); }
+@media (max-width: 479px) {
+  .corner .stepper { display: none; }
+  html[data-steps]:not([data-quiet], [data-tour]) .wears .ring { display: grid; }
+}
+.firsts { position: fixed; z-index: 2; width: calc(21 * var(--sp-16)); max-width: calc(100% - 2 * var(--sp-8)); overflow: auto; overscroll-behavior: contain; padding: var(--sp-16); animation: enter var(--fast) var(--ease-ui) backwards; }
+[data-size="narrow"] .firsts { left: var(--sp-8); width: auto; max-width: none; }
+.firsts header { display: flex; align-items: center; gap: var(--sp-8); }
+.firsts h2 { font-size: var(--fs-15); font-weight: 600; }
+.firsts .of { flex: 1; color: var(--text2); font-variant-numeric: tabular-nums; }
+.firsts header .btn { margin: calc(-1 * var(--sp-8)) calc(-1 * var(--sp-8)) calc(-1 * var(--sp-8)) 0; }
+.firsts .way { height: var(--bold); margin: var(--sp-12) 0 var(--sp-4); border-radius: var(--bold); background: var(--ink2); overflow: hidden; }
+.firsts .way i { display: block; height: 100%; background: var(--accent); transform-origin: 0 50%; transition: transform var(--base) var(--ease-ui); }
+.firsts ol { list-style: none; padding: 0; }
+.firsts li { display: flex; align-items: center; gap: var(--sp-12); min-height: var(--hit); padding: var(--sp-8) 0; }
+.firsts li + li { border-top: var(--hair) solid var(--border); }
+.firsts .mark { flex: none; display: grid; place-items: center; width: var(--icon); height: var(--icon); border-radius: 50%; box-shadow: inset 0 0 0 var(--hair) var(--ink3); }
+.firsts li[data-done] .mark { background: var(--accent); color: var(--ground); box-shadow: none; }
+.firsts .mark svg { width: 100%; height: 100%; }
+.firsts li > div { flex: 1; min-width: 0; }
+.firsts li b { font-size: var(--fs-15); font-weight: 600; text-wrap: balance; }
+.firsts li:not([aria-current], [data-done]) b { font-weight: 400; }
+.firsts li[data-done] b { font-weight: 400; color: var(--text2); }
+.firsts li p { margin-top: var(--sp-4); color: var(--text2); text-wrap: pretty; }
+.firsts li .btn { flex: none; }
+.firsts li:not([aria-current]) .btn { box-shadow: inset 0 0 0 var(--hair) var(--border); }
+.firsts .end { padding: var(--sp-12) 0 var(--sp-4); border-top: var(--hair) solid var(--border); font-size: var(--fs-15); text-wrap: pretty; }
+.firsts footer { display: flex; justify-content: space-between; gap: var(--sp-8); margin: var(--sp-8) calc(-1 * var(--sp-12)) calc(-1 * var(--sp-8)); }
+.coach-ring { position: fixed; z-index: 2; pointer-events: none; border-radius: calc(var(--r-10) + var(--sp-4)); outline: var(--bold) solid var(--accent); animation: ringed 1.6s ease-in-out infinite; } /* an outline: forced colours keep it */
+@keyframes ringed { 50% { opacity: .4; } }
+.coach { position: fixed; z-index: 2; pointer-events: none; max-width: min(34ch, calc(100% - 2 * var(--sp-8))); padding: var(--sp-12) var(--sp-16); color: var(--text); font-size: var(--fs-15); text-wrap: pretty; border-color: var(--accent-dim); animation: enter var(--fast) var(--ease-ui) backwards; }
+@media (prefers-reduced-motion: reduce) { .corner .stepper, :is(.stepper, .wears) .ring .arc, .firsts .way i { transition: none; } }
+
 /* Forced colours: what is chosen differs by more than a background the system paints over. */
 @media (forced-colors: active) {
   :is(.btn, .chip):is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }

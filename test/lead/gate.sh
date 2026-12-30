@@ -97,6 +97,9 @@ run still node test/verify/still.mjs
 run turn node test/tour/turn.mjs
 run by-hand node test/render/by-hand.mjs
 run small node test/panels/small.browser.mjs
+# 30 Dec, step 9 ("add some tutorial/intro/onboarding"): the first steps of a new reader, from the first key to the last
+# words, at a desk, on a tablet and on phones both ways up.
+run steps node test/ui/steps.browser.mjs
 /usr/bin/grep "^flash gate:" verify-logs/gate-flash.log | cut -c1-600
 node test/shell.test.mjs > verify-logs/gate-shell.log 2>&1; code=$?
 if [ $code -ne 0 ]; then

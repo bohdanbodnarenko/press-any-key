@@ -46,6 +46,7 @@ import { readLink, writeLink } from './link.js';
 import { typedFor } from './keys.js';
 import { createLevels } from './levels.js';
 import { createStill } from './still.js';
+import { createSteps } from './steps.js';
 import { programKeys } from '../panels/programs.js';
 import { createPlay, PROGRAMS } from './play.js';
 
@@ -61,6 +62,8 @@ const FOLLOW_WAITS = 5000; // ms a tour from the address waits for its key to be
 const HASH_EVERY = 500; // ms; Safari refuses more than 100 history updates in 30 s
 const LOW = 60; // px of the machine under the time bar that are worth a word
 const HINT_FOR = 7000; // ms the gesture hint stays when nobody uses a gesture
+const COACH_FOR = 12000; // ms the ring around a control stays when nobody uses that control
+const ZOOM_LASTS = 2000; // ms after the reader's own zooming in which a drawing that still grows is that zooming's doing
 const PANEL_AFTER = 200; // ms a click waits before the part's panel opens: it may be a double-click
 const DESCENT = 1.25; // a double-click goes to the next level that is at least this much closer
 const SAY_AFTER = 500; // ms without typing before the screen's words are read out
@@ -287,7 +290,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     langs.append(b);
     return [id, b];
   });
-  const moreButton = withTip(button('icon', ICON.text, () => toggleMenu(moreButton, () => [...programItems(), ...Object.keys(PAPERS).map((id, i) => ({ label: t('menu.' + id), run: () => openPaper(id), rule: !i }))])), () => ({ text: t('menu.open') }));
+  const moreButton = withTip(button('icon', ICON.text, () => toggleMenu(moreButton, () => [...programItems(), ...Object.keys(PAPERS).map((id, i) => ({ label: t('menu.' + id), run: () => openPaper(id), rule: !i })), { label: t('steps.title') + ' · ' + stepsOf(), run: () => openSteps(), rule: true }])), () => ({ text: t('menu.open') }));
   moreButton.setAttribute('aria-haspopup', 'menu');
   corner.replaceChildren(langs, h('div', { class: 'panel enter' }, moreButton));
 
@@ -331,6 +334,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     words.replaceChildren(...PAPERS[paper]());
   }
   function openPaper(id) {
+    hideCoach();
     paper = id;
     fillPaper();
     dialog.showModal();
@@ -355,6 +359,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   };
   const zoomBy = (factor, c = freeCentre()) => {
     touched();
+    if (factor > 1) zoomedIn();
     cam.zoomToSight(c.x, c.y, factor);
     outAt = factor < 1 && cam.outmost ? performance.now() : 0;
   };
@@ -383,6 +388,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   const step = (dir) => {
     if (dir < 0 && !transport.canBack) return;
     stepped = unit;
+    did('time');
     went = null;
     let before = null;
     if (unit === 'delay') {
@@ -444,6 +450,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     const one = went.gates.length === 1 && [[2, 2], [1, 2], [2, 1], [3, 2], [2, 3], [1, 1], [3, 3]]
       .map(([x, y]) => scene.pick(gX[g] + x, gY[g] + y, T.lod.gates * 2)).find((p) => p && p.kind === 'gate' && p.id === g);
     if (selected || one) select(one || null);
+    zoomedIn(); // to single gates by the reader's own press: theirs as much as a zoom
     go(went.box);
   }
   const wentWords = () => (!went.n ? t('went.none') : t(!went.all ? 'went.most' : went.n === 1 ? 'went.one' : 'went.many', { n: went.n, place: went.block.label }));
@@ -505,6 +512,9 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   function toggleMenu(anchor, items) {
     if (!menu.hidden && menuFor === anchor) return closeMenu(true);
     hideTip();
+    // A menu of the control the ring shows is part of doing that step: ring and words step out of its way, and are back when it closes.
+    if (coachAt && coachAt.some((el) => el.contains(anchor))) restCoach(true); else hideCoach();
+    closeSteps(false);
     const list = items();
     menu.replaceChildren(...list.map(({ label, on, run, rule }) => {
       const b = button((on === undefined ? 'plain' : '') + (rule ? ' ruled' : ''), '', () => { closeMenu(true); run(); });
@@ -526,6 +536,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   function closeMenu(back) {
     if (menu.hidden) return;
     menu.hidden = true;
+    restCoach(false);
     menuFor.setAttribute('aria-expanded', 'false');
     if (back && menuFor.isConnected) menuFor.focus({ preventScroll: true });
   }
@@ -654,11 +665,12 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   const leaveButton = button('leave', '', () => tour.exit());
   const card = h('section', { class: 'card panel enter', hidden: true },
     h('div', { class: 'at' }, tourAt, dots), said, facts, h('div', { class: 'go' }, prevButton, againButton, nextButton, leaveButton));
-  const pillButton = button('', '', () => {
+  const takeTour = () => {
     if (!tour.offer) askKey(); // the tour begins with a key it can follow
     else if (tourSeen) tour.resume();
     else follow();
-  });
+  };
+  const pillButton = button('', '', takeTour);
   // The other programs of the machine: from here in one step, wherever the reader is.
   const programs = button('programs', '', (e) => { menuByMouse = e.detail > 0; toggleMenu(programs, programItems); });
   const programsLong = h('span', { class: 'long' }), programsShort = h('span', { class: 'short' });
@@ -721,6 +733,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   }
   function startProgram(id) {
     if (tour.active) tour.exit();
+    brought = null; // asked for by the reader, also the one a link had brought
     keepUntil = 0;
     played = null; // also when it runs already: from its beginning, its screen and its keys in sight again
     machine.load(id);
@@ -744,6 +757,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     }
     tellScreen(played, machine.keySnapshot);
     if (!transport.playing) return; // a link to one moment of it
+    if (played !== brought) did('program'); // the reader started it: a game from the menu, their own from its editor
     setIntro(false);
     hideHint();
     hideAfter();
@@ -946,7 +960,11 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     transport.play();
     goHome();
     again = !sent;
-    if (code) lift = press('again', code); // held until the program has read it
+    if (code) { // held until the program has read it
+      pagePress = true;
+      lift = press('again', code);
+      pagePress = false;
+    }
   }
   /** To the next moment of the key: it is read, its first dot is stored, the letter is whole. */
   function runOn() {
@@ -1043,13 +1061,17 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   const isLast = () => tour.index >= tour.stops.length - 1;
   const nextLabel = () => t(busyShown || isLast() ? 'tour.skip' : 'tour.next'); // the last stop has an end of its own: the count
   /** The last stop has come to its end (tour.ended): its card offers what to do next, in place of the way on. */
-  let offering = false;
+  // linkedEnd: the tour stands at its last stop and the reader did not walk there for this step (a link opened it there, or the
+  // steps were begun anew at it): so until they leave that stop.
+  let offering = false, linkedEnd = false;
   function syncEnd() {
     const ended = tour.active && !!tour.ended;
+    if (!tour.active || !isLast()) linkedEnd = false;
     if (offering === ended) return;
     const focused = document.activeElement === nextButton;
     offering = ended;
     if (ended) {
+      if (!linkedEnd) did('tour'); // the reader came to its end
       tourDone = true;
       received = false;
       afterKey = machine.keySnapshot ? machine.keySnapshot.code : keyed;
@@ -1177,6 +1199,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
       flag(root, 'tour', active);
       setAttr(root, 'data-stop', active ? tour.stops[index].id || '' : ''); // the time bar shows on a phone at the carry only
       if (finished) {
+        if (!linkedEnd) did('tour'); // gone on before the count had run, as the last card says: followed all the same
         tourDone = true;
         if (!docked.some((d) => d.visible) && !answered && !offering) showAfter(); // the card has offered it all already
       }
@@ -1425,13 +1448,304 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     hideHint();
   }
 
+  // ── first steps: five things a new reader can do here, ticked off by doing them ───────────────
+  // A button in the corner counts them and opens their list; "Show me" starts a step, or puts a ring around the control it
+  // is done with. Nothing here opens or speaks by itself: a step done unasked is a quiet tick on the button.
+  const steps = createSteps(store);
+  const ARC = 2 * Math.PI * 7; // the button's ring is a circle of radius 7
+  const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 10.5l3 3 6-6.5"/></svg>';
+  const stepsArc = h('span', { class: 'ring', html: '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><circle class="arc" cx="10" cy="10" r="7" transform="rotate(-90 10 10)"/><path class="tick" d="M6.9 10.3l2.2 2.2 4-4.4"/></svg>' });
+  const stepsWords = h('span', { class: 'words' }), stepsCount = h('span', { class: 'count' });
+  const stepsOf = () => t('steps.count', { n: steps.count, total: steps.total });
+  const stepsName = () => t('steps.name', { n: steps.count, total: steps.total });
+  const stepsButton = withTip(button('', '', () => (cardOpen ? closeSteps(true) : openSteps())), () => ({ text: stepsName() }));
+  stepsButton.append(stepsArc, stepsWords, stepsCount);
+  stepsButton.setAttribute('aria-haspopup', 'dialog');
+  stepsButton.setAttribute('aria-controls', 'first-steps');
+  stepsButton.setAttribute('aria-expanded', 'false');
+  const stepsBox = h('div', { class: 'panel enter stepper', hidden: steps.hidden }, stepsButton); // not there during the opening: see its styles
+  corner.prepend(stepsBox);
+  // A phone's top row has no room for that button: there the menu's own button wears the ring (see the styles). The ring is
+  // not a span: that button still shows only a sign, and says its name when it is held.
+  const MORE_ARC = 2 * Math.PI * 15;
+  const moreRing = h('i', { class: 'ring', 'aria-hidden': 'true', html: '<svg viewBox="0 0 34 34" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="17" cy="17" r="15"/><circle class="arc" cx="17" cy="17" r="15" transform="rotate(-90 17 17)"/></svg>' });
+  moreButton.classList.add('wears');
+  moreButton.append(moreRing);
+  const wearers = [stepsBox, moreButton];
+  const stepsTitle = h('h2', { id: 'steps-title', tabindex: -1 }), stepsSaid = h('span', { class: 'of' });
+  const stepsClose = button('icon', ICON.close, () => closeSteps(true));
+  const stepsWay = h('i'), stepsList = h('ol'), stepsEnd = h('p', { class: 'end', hidden: true });
+  const stepsHide = button('', '', () => hideSteps());
+  const stepsAgain = button('', '', () => {
+    ledTo = '';
+    linkedEnd = tour.active && isLast(); // an end reached before is not reached again by standing at it
+    steps.reset();
+    steps.see(); // the reader is looking at them
+    syncSteps();
+    stepsTitle.focus({ preventScroll: true });
+  });
+  const stepsCard = h('section', { id: 'first-steps', class: 'firsts panel', role: 'dialog', 'aria-labelledby': 'steps-title', tabindex: -1, hidden: true },
+    h('header', {}, stepsTitle, stepsSaid, stepsClose), h('div', { class: 'way', 'aria-hidden': 'true' }, stepsWay), stepsList, stepsEnd, h('footer', {}, stepsHide, stepsAgain));
+  let cardOpen = false, nudging = false, nudged = '', tickTimer = 0;
+  function syncSteps() {
+    const { count, total, complete, next } = steps, had = stepsCard.contains(document.activeElement);
+    stepsBox.hidden = steps.hidden;
+    setText(stepsWords, t('steps.title'));
+    setText(stepsCount, count + '/' + total);
+    setAttr(stepsButton, 'aria-label', stepsName());
+    flag(root, 'steps', !steps.hidden);
+    for (const el of wearers) flag(el, 'all', complete);
+    stepsArc.querySelector('.arc').style.strokeDasharray = (ARC * count) / total + ' ' + ARC;
+    moreRing.querySelector('.arc').style.strokeDasharray = (MORE_ARC * count) / total + ' ' + MORE_ARC;
+    setText(stepsTitle, t(complete ? 'steps.all.title' : 'steps.title'));
+    setText(stepsSaid, stepsOf());
+    stepsClose.setAttribute('aria-label', t('close'));
+    stepsWay.style.transform = 'scaleX(' + count / total + ')';
+    stepsList.replaceChildren(...steps.list().map(({ id, done }) => {
+      const name = t('steps.' + id), show = done ? null : button(id === next ? 'solid' : '', '', () => showStep(id));
+      if (show) {
+        show.textContent = t('steps.show');
+        show.setAttribute('aria-label', t('steps.show') + ': ' + name);
+      }
+      return h('li', { 'data-done': done, 'aria-current': id === next && 'step' },
+        h('span', { class: 'mark', 'aria-hidden': 'true', html: done ? TICK : '' }),
+        h('div', {}, h('b', {}, name), done && h('span', { class: 'sr' }, ', ' + t('steps.done')), id === next && h('p', {}, t('steps.' + id + '.more'))), show);
+    }));
+    setText(stepsEnd, t('steps.all'));
+    stepsEnd.hidden = !complete;
+    setText(stepsHide, t('steps.hide'));
+    setText(stepsAgain, t('steps.again'));
+    stepsAgain.hidden = !complete;
+    if (had && !stepsCard.contains(document.activeElement)) stepsTitle.focus({ preventScroll: true }); // its button went with its step
+    placeSteps();
+  }
+  /** Under the button that opens it; under the corner where that button is away. */
+  function placeSteps() {
+    if (!cardOpen) return;
+    const gap = T.space[1], safe = safeArea(), r = (shownIn(stepsBox) ? stepsBox : corner).getBoundingClientRect(), { style } = stepsCard;
+    style.top = r.bottom + gap + 'px';
+    style.right = Math.max(gap + safe.r, innerWidth - r.right) + 'px';
+    style.maxHeight = Math.max(3 * T.size.hit, innerHeight - r.bottom - 2 * gap - safe.b) + 'px';
+  }
+  function openSteps() {
+    if (cardOpen) return;
+    hideTip();
+    closeMenu(false);
+    hideCoach();
+    hideHint();
+    speakUp();
+    setIntro(false);
+    const back = steps.show(); // asked for from the menu: the button is in its corner again
+    steps.see();
+    steps.tell();
+    cardOpen = true;
+    stepsCard.hidden = false;
+    stepsButton.setAttribute('aria-expanded', 'true');
+    syncSteps();
+    if (back) {
+      layout();
+      placeSteps();
+    }
+    (stepsCard.querySelector('.btn.solid') || stepsTitle).focus({ preventScroll: true });
+  }
+  /** back: true, to the button it belongs to; false, to the drawing; 'pointer', wherever the reader's press goes. */
+  function closeSteps(back) {
+    if (!cardOpen) return;
+    const had = stepsCard.contains(document.activeElement) || document.activeElement === document.body; // nowhere: as good as in it
+    cardOpen = false;
+    stepsCard.hidden = true;
+    stepsButton.setAttribute('aria-expanded', 'false');
+    if (!had || back === 'pointer') return;
+    if (back) (shownIn(stepsBox) ? stepsButton : moreButton).focus({ preventScroll: true }); else toDrawing(); // on a phone the menu's button stands for it
+  }
+  function hideSteps() {
+    closeSteps(false);
+    ledTo = '';
+    steps.hide();
+    syncSteps();
+    layout();
+    say(t('steps.hidden', { menu: t('menu.open') }));
+  }
+  for (const el of [stepsCard, stepsBox]) el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !cardOpen) return;
+    e.preventDefault(); // not a key for the machine
+    e.stopPropagation();
+    closeSteps(true);
+  });
+  stepsCard.addEventListener('focusout', (e) => { if (e.relatedTarget && !stepsCard.contains(e.relatedTarget) && !stepsBox.contains(e.relatedTarget)) closeSteps('pointer'); });
+
+  // "Show me": a ring around the control a step is done with, and a line beside it. The ring takes no press and follows its
+  // control. It goes with the step, with a press elsewhere, with Escape, with its control, or by itself after a while.
+  const coachRing = h('div', { class: 'coach-ring', 'aria-hidden': 'true', hidden: true });
+  const coachWords = h('p'), coach = h('div', { class: 'coach panel', 'aria-hidden': 'true', hidden: true }, coachWords);
+  let coachFor = '', coachAt = null, coachStood = '', coachTimer = 0, coachWait = 0;
+  let coachStop = -1, coachOff = false; // the tour's stop it was put up at; a menu of its control is open, and it is out of the way
+  let ledTo = ''; // the step the reader asked to be shown: its end is called out, however long it takes
+  const stepDone = (id) => steps.list().some((s) => s.id === id && s.done);
+  /** What the ring stands around. A phone's zoom buttons share their panel with the way to the keys, which is none of them. */
+  const controlsOf = (id) => (id === 'tour' ? [nextButton] : id === 'gates' ? (shownIn(keysButton) ? [zoomButtons[0][1], zoomButtons[1][1]] : [zoom]) : id === 'time' ? [bar] : [shownIn(programs) ? programs : moreButton]);
+  /** The line beside the ring, for the control as it stands there. The tour's way on needs none: its card has the words. */
+  const howOf = (id, at) => (id === 'tour' ? '' : id === 'gates' ? t(touch.matches ? 'steps.gates.how.touch' : 'steps.gates.how')
+    : id === 'time' ? t('steps.time.how', { pause: t('time.pause'), forward: t('time.forward'), unit: t('time.unit.delay') })
+      : t('steps.program.how', { menu: t(at[0] === moreButton ? 'menu.open' : phone() ? 'play.open.short' : 'play.open') }));
+  const around = (els, pad) => els.map((el) => el.getBoundingClientRect()).reduce((b, r) => ({ l: Math.min(b.l, r.left - pad), t: Math.min(b.t, r.top - pad), r: Math.max(b.r, r.right + pad), b: Math.max(b.b, r.bottom + pad) }), { l: Infinity, t: Infinity, r: -Infinity, b: -Infinity });
+  const standing = (els) => Object.values(around(els, 0)).map(Math.round).join();
+  function showStep(id) {
+    const onTour = tour.active;
+    closeSteps(false);
+    ledTo = id;
+    if (id === 'tour' && onTour && !tour.finished) return point(id); // the reader is on it: the ring goes around its way on
+    if (onTour) { // it waits, and can be resumed. One that stood at its end is over: the page takes that in before anything else comes
+      tour.exit();
+      syncTour();
+    }
+    if (stepDone(id)) return; // leaving the tour at its end was the step
+    if (id === 'key') return askKey(false); // the page as it first was: it asks for one
+    if (id === 'tour') return takeTour();
+    const sheet = phone() && docked.some((d) => d.visible), pad = shownIn(play.el) && !controlsOf(id).every(shownIn);
+    if (sheet) for (const d of docked) d.hide(); // it would lie over the control
+    if (pad) { // a program's keys stand where the control would
+      play.hide();
+      layout();
+    }
+    if (onTour || sheet || pad) coachWait = setTimeout(() => point(id), M.base + 60); // the controls that come back have taken their places by then
+    else point(id);
+  }
+  function point(id) {
+    hideCoach();
+    if (stepDone(id)) return; // done on the way here
+    const at = controlsOf(id), there = at.every(shownIn), words = howOf(id, at);
+    if (!there && !words) return; // nothing to point at and nothing to say
+    coachFor = id;
+    coachAt = there ? at : null;
+    coachStop = tour.index;
+    setText(coachWords, words);
+    showCoach();
+    // The keyboard's way of pointing: the focus is on the control.
+    const first = coachAt && (coachAt[0].matches('button') ? coachAt[0] : coachAt[0].querySelector('button:not([hidden], [aria-disabled="true"])'));
+    if (first) first.focus({ preventScroll: true });
+    if (words) say(words);
+    keepCoach();
+  }
+  const showCoach = () => {
+    coach.hidden = !coachWords.textContent;
+    placeCoach();
+  };
+  /** A menu of the ringed control opens or closes: while it is open, ring and words are out of its way. */
+  function restCoach(on) {
+    if (!coachFor || coachOff === on) return;
+    coachOff = on;
+    clearTimeout(coachTimer);
+    if (on) coach.hidden = coachRing.hidden = true;
+    else {
+      showCoach();
+      keepCoach();
+    }
+  }
+  /** The ring around its control as that stands now, and the words where they cover neither. */
+  function placeCoach() {
+    const gap = T.space[1], pad = T.space[0], safe = safeArea(), within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    coach.style.left = coach.style.top = '0px'; // measured where it has room for its words
+    const w = coach.offsetWidth, tall = coach.offsetHeight, c = freeCentre();
+    const minX = gap + safe.l, maxX = innerWidth - w - gap - safe.r, minY = gap + safe.t, maxY = innerHeight - tall - gap - safe.b;
+    let x = within(c.x - w / 2, minX, maxX), y = within(c.y - tall / 2, minY, maxY); // no control to show: the words alone, over the drawing
+    coachRing.hidden = !coachAt;
+    if (coachAt) {
+      const box = around(coachAt, pad);
+      coachStood = standing(coachAt);
+      Object.assign(coachRing.style, { left: box.l + 'px', top: box.t + 'px', width: box.r - box.l + 'px', height: box.b - box.t + 'px' });
+      const mx = within((box.l + box.r) / 2 - w / 2, minX, maxX), my = within((box.t + box.b) / 2 - tall / 2, minY, maxY);
+      // Over a control at the lower edge the words clear the other controls there too, and the rest of a panel the ring stands in:
+      // a phone has them in rows.
+      let over = box.t - gap - tall;
+      for (let pass = 0; pass < 3; pass++) for (const el of [pill, zoom, bar]) {
+        const o = el.getBoundingClientRect();
+        if (!coachAt.includes(el) && shownIn(el) && mx < o.right && o.left < mx + w && over < o.bottom && o.top < over + tall) over = o.top - gap - tall;
+      }
+      // Above what stands low, below what stands high; beside it where the window is too low for either.
+      const above = [mx, over], below = [mx, box.b + gap], room = ([px, py]) => px >= minX - 0.5 && px <= maxX + 0.5 && py >= minY - 0.5 && py <= maxY + 0.5;
+      [x, y] = [...(box.t > innerHeight / 2 ? [above, below] : [below, above]), [box.l - gap - w, my], [box.r + gap, my]].find(room) || [mx, within(over, minY, maxY)];
+    }
+    coach.style.left = x + 'px';
+    coach.style.top = y + 'px';
+  }
+  const keepCoach = () => { clearTimeout(coachTimer); coachTimer = setTimeout(hideCoach, COACH_FOR); };
+  function hideCoach() {
+    clearTimeout(coachWait); // one that was still on its way
+    coachWait = 0;
+    if (!coachFor) return;
+    clearTimeout(coachTimer);
+    coach.hidden = coachRing.hidden = true;
+    coachFor = '';
+    coachAt = null;
+    coachOff = false;
+  }
+  addEventListener('pointerdown', (e) => {
+    if (cardOpen && !stepsCard.contains(e.target) && !stepsBox.contains(e.target)) closeSteps('pointer');
+    if (!coachFor || coachOff) return; // while a menu of its control is open, a press is that menu's
+    // A press on the control it shows is the reader doing the step: the ring stays for the next press. So it does under fingers
+    // on the machine, where its words ask for them. A press anywhere else ends it.
+    if (coachAt && coachAt.some((el) => el.contains(e.target))) keepCoach();
+    else if (!(coachFor === 'gates' && e.target === canvas)) hideCoach();
+  }, true);
+  addEventListener('keydown', (e) => {
+    if (!coachFor || coachOff) return; // and so are the keys
+    if (e.key !== 'Escape') return void (coachAt && coachAt.some((el) => el.contains(document.activeElement)) && keepCoach()); // at the control, by keyboard
+    hideCoach();
+    e.preventDefault(); // not a key for the machine
+    e.stopImmediatePropagation();
+  }, true);
+  /** The reader did one of the steps, in whatever way. */
+  function did(id) {
+    if (!steps.done(id)) return;
+    const led = !steps.hidden && (ledTo === id || coachFor === id || cardOpen);
+    if (ledTo === id) ledTo = '';
+    if (coachFor === id) hideCoach();
+    if (cardOpen && steps.complete) steps.tell(); // the last words stand before the reader
+    syncSteps();
+    clearTimeout(tickTimer);
+    for (const el of wearers) flag(el, 'tick', true);
+    tickTimer = setTimeout(() => { for (const el of wearers) flag(el, 'tick', false); }, 600);
+    // Called out only to a reader who is at the steps just now: everybody else hears what the machine does.
+    if (led) say(t('steps.done.say', { step: t('steps.' + id), n: steps.count, total: steps.total }) + (steps.complete ? ' ' + t('steps.all.title') + '.' : ''));
+  }
+  // A step is the reader's own doing. A key that came with a link or is played again by the page is not a key pressed; a program
+  // or a place that a link opened was not started or reached; nor are the gates at a stop of the tour or at the bottom of a dive.
+  let pagePress = false; // the page itself is pressing a key of the machine
+  let brought = machine.program; // the program a link brought, known when the first picture is made
+  let zoomedAt = -Infinity, scaleWas = 0; // when the reader last zoomed by hand; how large the drawing stood a frame ago
+  function zoomedIn() {
+    zoomedAt = performance.now();
+    if (coachFor === 'gates') keepCoach();
+  }
+  /** Each frame: the opening and a dive have the page to themselves; the ring keeps to its control; and the one step that is done with the camera alone. */
+  function watchSteps() {
+    const away = introOpen || !!tour.diving, grows = cam.s > scaleWas * 1.0005;
+    scaleWas = cam.s;
+    // The drawing is the reader's also while the opening card stands beside it; on the tour and in a dive the page holds the view.
+    if (grows && cam.s >= T.lod.gates && !quiet && !tour.active && !tour.diving && performance.now() - zoomedAt < ZOOM_LASTS) did('gates');
+    if (away) {
+      closeSteps(false);
+      hideCoach();
+    } else if (coachAt && !coachAt.every(shownIn)) hideCoach(); // its control has gone
+    else if (coachFor === 'tour' && tour.index !== coachStop) hideCoach(); // the reader has gone on
+    else if (coachAt && !coachOff && standing(coachAt) !== coachStood) placeCoach(); // or it stands elsewhere, or has grown
+    const why = steps.complete ? 'all' : 'new';
+    const nudge = !away && !quiet && !steps.hidden && nudged !== why && (steps.complete ? !steps.told : !steps.seen);
+    if (nudge === nudging) return;
+    nudging = nudge;
+    for (const el of wearers) flag(el, 'new', nudge);
+  }
+  // The ring beats three times for what is new, once in a visit: a reader who saw it and went on is not asked again.
+  for (const el of wearers) el.addEventListener('animationend', (e) => { if (e.animationName.startsWith('nudge')) nudged = steps.complete ? 'all' : 'new'; });
+
   // ── page ──────────────────────────────────────────────────────────────────────────────────────
   // Order in the document is the Tab order: drawing, tour, time, part, then the corners.
   notes.prepend(turn, hint);
   main.prepend(canvas, veil, screenWords, help, legendSaid, live, spoken, toldEnd);
   dock.prepend(pill);
   dock.append(card, part, play.el, bar);
-  main.append(nav, corner, zoom, notes, nearBox, focusFrame, tip, menu, dialog);
+  main.append(nav, corner, stepsCard, zoom, notes, nearBox, focusFrame, coachRing, coach, tip, menu, dialog);
 
   function syncTexts() {
     root.lang = getLang();
@@ -1479,6 +1793,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     setText(moreWords, t('inspector.details'));
     setText(partAll, t('inspector.more'));
     setText(latest, t('inspector.now'));
+    syncSteps();
     syncHint();
     crumbSign = '';
     hudDirty = true;
@@ -1610,7 +1925,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   let pillWidth = 0;
   /** Where panels lie: the drawing keeps a name out of sight only where one of them would cut it. */
   function seePanels() {
-    viewport.panels = [...root.querySelectorAll(quiet ? '.intro, .corner > .panel:not(.extra)' : '.panel')].filter((el) => shownIn(el) && el !== tip && el !== menu).map(place);
+    viewport.panels = [...root.querySelectorAll(quiet ? '.intro, .corner > .panel:not(.extra, .stepper)' : '.panel')].filter((el) => shownIn(el) && el !== tip && el !== menu && el !== coach && el !== stepsCard).map(place);
     dirty = true;
   }
   function layout() {
@@ -1707,9 +2022,11 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
     veil.style.transition = 'none';
     veil.style.opacity = 0;
     closeMenu(false);
+    hideCoach();
     const eye = middleOfFree();
     cam.setViewport(w, hgt);
     layout();
+    placeSteps();
     turnedAt = performance.now();
     ofNow();
     if (pin) cam.set(valueOf(pin.target), pin.pad); // what was framed stays framed
@@ -1780,6 +2097,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
    */
   function zoomInto(px, py) {
     if (selected) select(null);
+    zoomedIn();
     const p = cam.screenToWorld(px, py), f = cam.free;
     const next = levels.below(p.x, p.y, Math.min(f.w, f.h)).find((c) => cam.fitScale(c.view) > cam.s * DESCENT);
     if (next) return next.id === 'kbd' ? goKeys() : go(next.view);
@@ -1848,6 +2166,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
       // A finger that stays a moment longer than the other at the end of a pinch is not a drag yet.
       if (what === 'zoom') outAt = cam.outmost ? performance.now() : 0;
       else if (performance.now() - outAt > OUT_RESTS) outAt = 0;
+      if (what === 'zoom') zoomedIn();
       usedGesture();
       speakUp();
     },
@@ -2072,7 +2391,8 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   /** Escape closes what is open, the newest kind first, before it moves the drawing. */
   function closeOne() {
     const panel = docked.find((d) => d.visible);
-    if (tour.diving) tour.surface();
+    if (cardOpen) closeSteps(true); // wherever the keyboard is
+    else if (tour.diving) tour.surface();
     else if (selected) select(null);
     else if (panel) panel.hide();
     else if (tour.active) tour.exit(); // it can be resumed at the same step
@@ -2294,6 +2614,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
       syncHud();
       dirty = true; // what the controls say and what is lit go together
     }
+    watchSteps();
     const covered = root.dataset.keyboard !== undefined;
     if (resized && !covered) syncSizes(); // over a phone's keyboard the drawing is out of sight and waits
     if (wasCovered && !covered) { layout(); if (pin && drawn && !tour.active) fly(pin.target, { pad: pin.pad }); } // what was framed meanwhile gets the room there is now
@@ -2370,6 +2691,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
   const ready = new Promise((done) => {
     requestAnimationFrame((now) => {
       // main.js has run by now, so a tour started there is part of the opening picture.
+      brought = machine.program;
       frame(now);
       drawn = true;
       performance.mark('pak:ready');
@@ -2395,6 +2717,7 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
         if (first) first.remove(); // the answer to a key is never behind a fade
         keyed = code;
         keyedAs = typedFor(code);
+        if (hasShape(code) && !pagePress && !tour.active) did('key'); // the reader's own: the tour presses its key again by itself, and lets no other through
         answered = tourWas.active && !tour.active;
         if (!after.hidden && hasShape(code)) { // it asked for another key, and here it is: the offers are about this one now
           received = false;
@@ -2452,11 +2775,14 @@ export function startApp({ page, scene, transport, tour, inspector, onKey, press
       setIntro(false);
       speakUp();
       if (!hasShape(code)) return;
+      pagePress = true;
       const lift = press('link', code), since = performance.now(), program = machine.program;
+      pagePress = false;
       const look = () => {
         if (tour.active || machine.program !== program || keyed !== code) return lift(); // the reader was quicker
         if (tour.offer) {
           tour.index = Math.min(Math.max(0, index), tour.stops.length - 1);
+          linkedEnd = isLast(); // opened at its last stop: nobody has followed anything
           tour.resume();
           return lift();
         }

@@ -1900,7 +1900,7 @@ describe('shell', { concurrency: 4 }, () => {
       const stops = await page.evaluate(() => pressAnyKeyVerify.tour.stops.length);
       for (const [i, want] of [[0, stops], [1, 17], [2, 4]]) {
         await more.click();
-        assert.equal(await items.count(), 4); // after the programs: writing one, and the three papers
+        assert.equal(await items.count(), 5); // after the programs: writing one, the three papers, and the first steps
         const name = await items.nth(i + 1).innerText();
         await items.nth(i + 1).click();
         assert.equal(await page.locator('dialog h2').innerText(), name);
@@ -2688,7 +2688,7 @@ describe('shell', { concurrency: 4 }, () => {
       await alone(page);
       const items = page.locator('.menu .btn');
       await page.locator('.corner > .panel:last-child .btn').click();
-      assert.deepEqual(await items.allInnerTexts(), ['play.game', 'play.monitor', 'play.automaton', 'play.write', 'menu.text', 'menu.keys', 'menu.real'].map((k) => STR[lang][k]));
+      assert.deepEqual(await items.allInnerTexts(), [...['play.game', 'play.monitor', 'play.automaton', 'play.write', 'menu.text', 'menu.keys', 'menu.real'].map((k) => STR[lang][k]), `${STR[lang]['steps.title']} · ${STR[lang]['steps.count'].replace('{n}', 1).replace('{total}', 5)}`]);
       await items.nth(4).click();
       const r = await page.evaluate(() => { const v = pressAnyKeyApp.tour.textVersion(), li = [...document.querySelectorAll('dialog ol li')]; return { stops: v.length, shown: li.length, facts: v.filter((s) => s.facts && s.facts.length).length, lists: document.querySelectorAll('dialog ol .facts').length, words: li.every((e, i) => e.textContent.includes(v[i].title) && e.textContent.includes(v[i].body) && e.textContent.includes(v[i].note)) }; });
       assert.ok(r.stops === 11 && r.shown === 11 && r.words && r.lists === r.facts, JSON.stringify(r));

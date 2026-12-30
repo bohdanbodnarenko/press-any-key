@@ -25,6 +25,14 @@ no network, no server and no installation, and it asks the network for nothing. 
 4. "Play something" starts a game, a typewriter or a growing pattern on the same machine, or opens a place to write your own.
    A program you wrote can be sent to somebody as a link.
 
+The page counts these with you. "First steps", in the top right corner, lists five things to try: press a key, follow it,
+zoom in to single gates, stop time and step through it, play or write a program. Each one is ticked when you have done it, in
+whatever way. "Show me" starts a step, or draws a ring around the control it is done with. On a phone the ring around the menu's
+button shows how far you are, and the list is the last line of that menu. What you have done is kept in this browser only, and
+"Hide these steps" puts the list away.
+
+![First steps: the list of five, the first one ticked](docs/steps.png)
+
 ## Controls
 | To | Mouse or trackpad | Touch | Keys |
 | --- | --- | --- | --- |

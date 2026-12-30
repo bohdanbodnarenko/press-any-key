@@ -236,6 +236,7 @@ src/ui/camera.js    Camera { x, y, s } (world centre, px per unit); screenToWorl
 src/render/scene.js createScene -> bounds; home (bbox); draw(ctx, cam, viewport, frame); pick(wx, wy, s) ->
                     { kind: 'net'|'gate'|'cell'|'block', id, bbox, label } | null; places; keyAt; partsInView;
                     path(wx, wy, s) -> [{ id, label, bbox }] (breadcrumb, outermost first: "Whole machine")
+src/ui/steps.js     createSteps(store): the five first steps, which are done, which comes next; kept as one short text
 src/tour/tour.js    createTour
 src/ui/app.js       canvas, frame loop, HUD (breadcrumb, time bar, tour card, inspector), URL state
 src/verify-hooks.js window.pressAnyKeyVerify (tools/verify/PAGE-HOOKS.md); goTo answers only when the camera stands
@@ -261,4 +262,11 @@ src/verify-hooks.js window.pressAnyKeyVerify (tools/verify/PAGE-HOOKS.md); goTo 
 - Where a level is an illustration the page says so. Whenever transistors are drawn the legend says "The inputs set on or
   off. The fade is drawn." and "Glow: the path that conducts now": the smallest simulated part is the gate, and each
   switch follows from the gate's present inputs.
+- The first steps are ticked by the reader's own doing, whichever way it was done, and by nothing else: not by a key, a
+  program or a place that came with a link, not by a key the page plays again, not by the gates at a stop of the tour or at
+  the bottom of a dive. Their list opens only when asked for; a step done unasked is a tick on the button and no word. Their
+  button stands in the top row and over nothing the view shows; in a window under 480 px wide the menu's button wears the
+  ring instead. During the opening and a dive the button and its list are away; a step done beside the opening card counts all
+  the same. What is done is kept in the browser's storage only, and two windows of the page do not undo each other's steps
+  (`test/ui/steps.browser.mjs`, a row of the gate).
 - Only `sh test/lead/gate.sh --promote-only` replaces `index.html`; `build.mjs` refuses to write it.
